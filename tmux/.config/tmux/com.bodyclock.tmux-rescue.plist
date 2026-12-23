@@ -7,7 +7,9 @@
 
   <key>ProgramArguments</key>
   <array>
-    <string>/Users/pperkins/dotfiles/tmux/.config/tmux/scripts/rescue-autostart.sh</string>
+    <string>/bin/bash</string>
+    <string>-c</string>
+    <string>exec "$HOME/.config/tmux/scripts/rescue-autostart.sh"</string>
   </array>
 
   <key>RunAtLoad</key>

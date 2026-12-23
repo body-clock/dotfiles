@@ -1,4 +1,9 @@
-ghostty/.config/ghostty/themes
+# Generated files inside directories linked by Stow
+ghostty/.config/ghostty/themes/
+karabiner/.config/karabiner/automatic_backups/
+tuicr/.config/tuicr/themes/tinted.toml
+tuicr/.config/tuicr/themes/tinted.tmTheme
+
 docs/
 
 # macOS

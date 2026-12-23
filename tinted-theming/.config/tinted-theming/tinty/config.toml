@@ -1,14 +1,11 @@
-# Global settings
-# Use default shell (sh -c) for fast hook execution — zsh -c loads all startup files.
-# If you need zsh for specific hooks, add [[ -o interactive ]] || return to .zshenv.
-default-scheme = "base16-tarot"      # Default theme when none is specified
+default-scheme = "base16-tarot"
 
 # ghostty
 [[items]]
-path = "https://github.com/tinted-theming/tinted-terminal"    
+path = "https://github.com/tinted-theming/tinted-terminal"
 name = "tinted-ghostty"
 hook = "cp -f %f ~/.config/ghostty/themes/tinted-theming && osascript ~/.config/ghostty/reload.scpt"
-themes-dir = "themes/ghostty"              
+themes-dir = "themes/ghostty"
 
 # tmux
 [[items]]
@@ -40,7 +37,7 @@ name = "tinted-fzf"
 hook = "bash ~/.config/tinted-theming/tinty/scripts/tinty-fzf-theme.sh %f"
 themes-dir = "sh"
 
-# omp
+# OMP uses a local template checkout in ~/code/tinted-omp.
 [[items]]
 path = "~/code/tinted-omp"
 name = "tinted-omp"
