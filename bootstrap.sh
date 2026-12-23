@@ -9,17 +9,7 @@ DOTFILES_REPO="https://github.com/body-clock/dotfiles.git"
 
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 
-# 0. Ensure dotfiles are cloned (with submodules)
-if [ ! -d "$DOTFILES/.git" ]; then
-  step "Cloning dotfiles"
-  git clone --recursive "$DOTFILES_REPO" "$DOTFILES"
-else
-  step "Updating dotfiles"
-  git -C "$DOTFILES" pull --ff-only || true
-  git -C "$DOTFILES" submodule update --init --recursive
-fi
-
-# 1. Xcode Command Line Tools (prereq for brew + native gems)
+# The macOS Git shim needs the command line tools too.
 if ! xcode-select -p &>/dev/null; then
   step "Installing Xcode Command Line Tools"
   xcode-select --install
@@ -27,29 +17,43 @@ if ! xcode-select -p &>/dev/null; then
   exit 0
 fi
 
-# 2. Homebrew
+if [ ! -e "$DOTFILES/.git" ]; then
+  step "Cloning dotfiles"
+  git clone --recursive "$DOTFILES_REPO" "$DOTFILES"
+else
+  step "Updating dotfiles"
+  git -C "$DOTFILES" pull --ff-only || echo "Using the existing checkout." >&2
+  git -C "$DOTFILES" submodule update --init --recursive
+fi
+
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 if ! command -v brew &>/dev/null; then
   step "Installing Homebrew"
   NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-  eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
+eval "$(brew shellenv)"
 
-# 3. mise (version manager — via installer, not brew)
 if ! command -v mise &>/dev/null; then
   step "Installing mise"
-  curl https://mise.run | sh
+  curl -fsSL https://mise.run | sh
 fi
-export PATH="$HOME/.local/bin:$PATH"
 
-# 4. Homebrew packages
 step "Installing Homebrew packages (Brewfile)"
 brew bundle --file="$DOTFILES/Brewfile"
 
-# 5. Symlink dotfiles (before mise install, so mise reads the linked config)
+# Link mise's config before installing runtimes. Keep OMP state outside Git
+# by creating its directory before Stow can link the whole tree.
 step "Symlinking dotfiles"
 cd "$DOTFILES"
-stow --target="$HOME" zsh tmux tmuxinator ghostty aerospace ideavim mise tinted-theming git karabiner zed tuicr omp
-ln -sfn "$DOTFILES/bodyclock.nvim/.config/nvim" "$HOME/.config/nvim"
+mkdir -p "$HOME/.config" "$HOME/.omp/agent"
+stow --target="$HOME" --ignore='\.lock$' \
+  aerospace ghostty git ideavim karabiner mise omp tinted-theming \
+  tmux tmuxinator tuicr zed zsh
+if [[ -e "$HOME/.config/nvim" && ! -L "$HOME/.config/nvim" ]]; then
+  echo "Keeping existing ~/.config/nvim. Skipping the Neovim link." >&2
+else
+  ln -sfn "$DOTFILES/bodyclock.nvim/.config/nvim" "$HOME/.config/nvim"
+fi
 
 # Tinty generates the theme file referenced by Ghostty's config. A fresh
 # machine has neither Tinty's downloaded schemes/templates nor that file yet.
@@ -58,22 +62,17 @@ mkdir -p "$HOME/.config/ghostty/themes"
 tinty install --quiet
 tinty apply base16-tarot --quiet
 
-# 6. Runtimes via mise
 step "Installing runtimes (mise)"
 mise install
 
-# 7. Rails + bundler into the mise-managed ruby, plus tmuxinator (session
-#    templates) and the tmux restore-on-login agent.
 step "Installing Rails, Bundler + tmuxinator"
 eval "$(mise activate bash)"
 gem install --no-document rails bundler tmuxinator
 "$HOME/.config/tmux/scripts/rescue-install-agent.sh" || true
 
-# 8. PostgreSQL as a service
 step "Starting PostgreSQL"
 brew services start postgresql@17
 
-# 9. pi (coding agent) + extensions
 step "Installing pi"
 npm install -g @earendil-works/pi-coding-agent
 pi install npm:pi-subagents
@@ -84,7 +83,7 @@ cat <<'EOF'
 
 Manual steps remaining (secrets — deliberately not in this repo):
   gh auth login
-  restore SSH keys to ~/.ssh (chmod 600)
+  restore SSH keys (700 on ~/.ssh, 600 on private keys)
   git config --global user.name / user.email   (new job identity)
   npm login                                     (re-create ~/.npmrc token)
 

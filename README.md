@@ -23,10 +23,15 @@ git clone --recursive https://github.com/body-clock/dotfiles.git ~/dotfiles
 
 `bootstrap.sh` installs Xcode CLT, Homebrew, mise, the Brewfile, rails + bundler, starts postgres, symlinks everything via stow, and installs pi.
 
-## Manual steps (not in the repo — secrets)
+## Local dependencies
+
+- Restore `~/code/tinted-omp` before bootstrap for the local OMP theme. The Neovim configuration also uses `~/code/p/view-component.nvim`.
+- Zsh loads Oh My Zsh, its custom syntax highlighting plugin and the work SSM snippet when present.
+
+## Manual steps
 
 - `gh auth login`
-- Restore SSH keys → `~/.ssh` (chmod 600)
+- Restore SSH keys to `~/.ssh` (700 on the directory, 600 on private keys)
 - `git config --global user.name "..."` / `user.email "..."` (new job identity)
 - `npm login` (re-creates `~/.npmrc` token)
 - App Store apps: install `mas`, run `mas list` on the old machine → `mas install <ids>` on the new one
@@ -41,6 +46,25 @@ brew install <formula>      # system tool → add to Brewfile if it sticks
 mise use -g <tool>@<ver>    # runtime → lands in mise.toml
 ```
 
+## AeroSpace
+
+Option selects a workspace. Add Shift to send the focused window there.
+New windows go to their assigned workspace once, so manual moves stick.
+
+| Key | App | Key | App |
+|---|---|---|---|
+| F | Firefox Work | A | Firefox Personal |
+| T | T3 Code | S | Slack |
+| G | Granola (floating) | M | Muse |
+| C | ChatGPT | 1 | Ghostty |
+| 2 | Firefox Developer Edition | 4 | Obsidian |
+| 5 | Outlook | | |
+
+The Firefox helper matches the profile names `Work` and `Personal` from Firefox’s
+local profile database. Other profiles stay where they open.
+Use `aerospace reload-config --dry-run --warnings-as-errors` to validate edits,
+then `aerospace reload-config` to apply them.
+
 ## tmux
 
 Two separate problems, two separate answers:
@@ -50,10 +74,12 @@ pane layout and working directory to `~/.local/share/tmux/rescue/`, refreshed
 every 15 minutes by a background loop. Press `prefix C-s` to save on demand and
 `prefix C-r` to rebuild from the last snapshot.
 
-To survive a *restart*, install the login agent once:
+Bootstrap attempts to install a login agent for restart recovery. The first
+command checks its status. The second installs or reloads it.
 
 ```sh
-~/.config/tmux/scripts/rescue-install-agent.sh      # --status / --uninstall
+~/.config/tmux/scripts/rescue-install-agent.sh --status
+~/.config/tmux/scripts/rescue-install-agent.sh
 ```
 
 It rebuilds the snapshot at login. Note the honest limit: tmux cannot outlive a
@@ -78,7 +104,7 @@ identical on every machine.
 
 ## Layout
 
-Each top-level dir is a stow package (`.config/<tool>` or home dotfiles). `bootstrap.sh` runs `stow` to symlink them into place.
+Most directories are GNU Stow packages. Bootstrap links `bodyclock.nvim` separately.
 
 The `tmux` package also carries `scripts/rescue-*.sh` (the snapshot/restore
 machinery) and `com.bodyclock.tmux-rescue.plist` (the login agent).

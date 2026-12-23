@@ -1,7 +1,7 @@
 # Aliases
 alias zshconf="nvim ~/.zshrc"
 alias aliconf="nvim ~/.zsh_aliases"
-alias nvconf="cd .config/nvim; nvim ."
+alias nvconf="cd ~/.config/nvim && nvim ."
 alias sourcez="source ~/.zshrc"
 alias code="cd ~/code"
 alias work="cd ~/code/w/"
